@@ -54,7 +54,7 @@ const WebMap: React.FC = () => {
       }
     };
 
-    initMap();
+    initMap().then(() => console.log('Cart was loaded')).catch(e => console.error('Error loading map', e));
   }, []);
 
   return (
@@ -77,34 +77,50 @@ const MobileMap: React.FC = () => {
 
   const htmlContent = `
     <!DOCTYPE html>
-    <html>
-    <head>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-      <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
-      <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
-      <style>
-        body, html {
-          margin: 0;
-          padding: 0;
-          height: 100%;
-          width: 100%;
-        }
-        #map {
-          height: 100%;
-          width: 100%;
-        }
-      </style>
-    </head>
-    <body>
-      <div id="map"></div>
-      <script>
-        var map = L.map('map').setView([52.52, 13.405], 13);
-        
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '© OpenStreetMap contributors'
-        }).addTo(map);
-      </script>
-    </body>
+    <html lang="de">
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+          <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+          <title>Map</title>
+          <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+          <style>
+            body, html {
+              margin: 0;
+              padding: 0;
+              height: 100%;
+              width: 100%;
+            }
+            #map {
+              height: 100%;
+              width: 100%;
+              
+            /* Custom positioning for zoom controls */
+            .leaflet-control-zoom {
+              margin-bottom: 50% !important; /* Position from bottom using percentage */
+              margin-right: 10% !important;  /* Position from right using percentage */
+            }}
+          </style>
+        </head>
+        <body>
+          <div id="map"></div>
+          <script>
+            // Initialize map without zoom controls first
+            let map = L.map('map', {
+              zoomControl: false  // Disable default zoom controls
+            });
+            map.setView([52.52, 13.405], 13);
+
+            // Add the tileset
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+              attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            // Add zoom controls in a custom position
+            L.control.zoom({
+              position: 'bottomright'  // You can use: 'topleft', 'topright', 'bottomleft', 'bottomright'
+            }).addTo(map);
+          </script>
+        </body>
     </html>
   `;
 
