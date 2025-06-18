@@ -1,6 +1,6 @@
 import {StyleSheet, View, Dimensions} from 'react-native';
 
-import OpenStreetMapComponent from "@/components/map";
+import OpenStreetMapComponent from "@/components/Map";
 
 export default function HomeScreen() {
   return (
