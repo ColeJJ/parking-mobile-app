@@ -1,35 +1,7 @@
-import React, {useState, useEffect} from 'react';
-import {Platform, StyleSheet, View, Dimensions} from 'react-native';
-
-
-interface ParkingResponse {
-  code: number;
-  status: string;
-  data: ParkingData[];
-}
-
-interface ParkingData {
-  id: string;
-  name: string;
-  website: string;
-  parking_total: number;
-  parking_free: number;
-  parking_type: string;
-  state: number;
-  address: {
-    id: number
-    latitude: number;
-    longitude: number;
-  };
-}
-
-interface CapacityResponse {
-  code: number;
-  status: string;
-  data: {
-    parking_free: number;
-  };
-}
+import React, {useState, useEffect, useRef} from 'react';
+import {Platform, StyleSheet, Dimensions} from 'react-native';
+import {GestureHandlerRootView} from "react-native-gesture-handler";
+import {BottomSheetComponent, BottomSheetRef} from "@/components/BottomSheet";
 
 // Funktion zum dynamischen Laden von Leaflet-Skripten
 const loadLeaflet = () => {
@@ -103,13 +75,14 @@ const WebMap: React.FC = () => {
 
 // Mobile-Komponente
 // Modifizierte MobileMap-Komponente mit erweiterten Debug-Funktionen und CORS-Lösungen
-
 const MobileMap: React.FC = () => {
   const {WebView} = require('react-native-webview');
   const [debugMessages, setDebugMessages] = useState<string[]>([]);
   const [parkingData, setParkingData] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedParking, setSelectedParking] = useState<ParkingData | null>(null);
+  const bottomSheetRef = useRef<BottomSheetRef>(null);
 
   const parking_req_url = Platform.OS === 'ios'
       ? 'http://localhost:8010/api/v1/parkings'
@@ -133,8 +106,12 @@ const MobileMap: React.FC = () => {
           const parking = parking_resp.data[i];
           const capacity_response = await fetch(capacity_req_url + parking.id + '/capacity');
           const capacity_data: CapacityResponse = await capacity_response.json();
-          console.log('Capacity:', capacity_data.data.parking_free);
-          parking.parking_free = capacity_data.data.parking_free;
+
+          if (capacity_data.data) {
+            console.log('Parking: ', parking.name, 'ID:', parking.id);
+            console.log('Capacity:', capacity_data.data.parking_free);
+            parking.parking_free = capacity_data.data.parking_free;
+          }
         }
 
         setParkingData(parking_resp.data);
@@ -202,21 +179,17 @@ const MobileMap: React.FC = () => {
       console.log('Loading parking data...');
     } else {
       console.log('Processing parking data:', parkingData.length, 'items');
+      
       parkingData.forEach(parking => {
         const marker = L.marker([parking.address.latitude, parking.address.longitude]).addTo(map);
         
-        const statusIndicator = parking.parking_free / parking.parking_total > 0.3 ? 
-          '<span class="parking-available"></span>' : 
-          '<span class="parking-full"></span>';
-          
-        const popupContent = \`
-          <div>
-            <h3>\${parking.name}</h3>
-            <p>\${statusIndicator} \${parking.parking_free} von \${parking.parking_total} Parkplätze belegt</p>
-          </div>
-        \`;
-        
-        marker.bindPopup(popupContent);
+        marker.on('click', function() {
+          console.log('clicked');
+          window.ReactNativeWebView.postMessage(JSON.stringify({
+            type: 'openBottomSheet',
+            parkingData: parking
+          }));
+        });
       });
     }`;
 
@@ -283,7 +256,6 @@ const MobileMap: React.FC = () => {
   `;
   }
 
-  // Add last few messages to the debug panel
   useEffect(() => {
     if (debugMessages.length > 0) {
       console.log('Debug messages:', debugMessages);
@@ -291,7 +263,7 @@ const MobileMap: React.FC = () => {
   }, [debugMessages]);
 
   return (
-      <View style={styles.container}>
+      <GestureHandlerRootView style={styles.container}>
         <WebView
             source={{html: getHtmlContent()}}
             style={styles.map}
@@ -312,17 +284,23 @@ const MobileMap: React.FC = () => {
             onMessage={(event: any) => {
               try {
                 const data = JSON.parse(event.nativeEvent.data);
-                if (data.type && data.message) {
-                  // Add message to debug log
-                  setDebugMessages(prev => [...prev.slice(-9), data.message]);
+                if (data.type === 'openBottomSheet') {
+                  setSelectedParking(data.parkingData);
+                  // tun: bug -> hier expanded der nicht, aber der Code landet hier
+                  bottomSheetRef.current?.expand();
+                } else {
+                  if (data.type && data.message) {
+                    // Add message to debug log
+                    setDebugMessages(prev => [...prev.slice(-9), data.message]);
 
-                  // Also log to RN console
-                  if (data.type === 'log') {
-                    console.log('WebView:', data.message);
-                  } else if (data.type === 'error') {
-                    console.error('WebView Error: ' + data.message);
-                  } else if (data.type === 'warn') {
-                    console.warn('WebView Warning:', data.message);
+                    // Also log to RN console
+                    if (data.type === 'log') {
+                      console.log('WebView:', data.message);
+                    } else if (data.type === 'error') {
+                      console.error('WebView Error: ' + data.message);
+                    } else if (data.type === 'warn') {
+                      console.warn('WebView Warning:', data.message);
+                    }
                   }
                 }
               } catch (e) {
@@ -330,7 +308,12 @@ const MobileMap: React.FC = () => {
               }
             }}
         />
-      </View>
+
+        <BottomSheetComponent
+            ref={bottomSheetRef}
+            parkingData={selectedParking}
+        />
+      </GestureHandlerRootView>
   );
 };
 
@@ -368,9 +351,7 @@ const OpenStreetMapComponent: React.FC = () => {
   });
 
   return (
-      <View style={styles.container}>
-        <MapComponent/>
-      </View>
+      <MapComponent/>
   );
 };
 
