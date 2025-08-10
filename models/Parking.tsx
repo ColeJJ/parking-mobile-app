@@ -4,6 +4,12 @@ interface ParkingResponse {
   data: ParkingData[];
 }
 
+interface SingleParkingResponse {
+  code: number;
+  status: string;
+  data: ParkingData;
+}
+
 interface ParkingData {
   id: string;
   name: string;
