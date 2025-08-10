@@ -32,4 +32,3 @@ interface CapacityResponse {
     parking_free: number;
   };
 }
-
