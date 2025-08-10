@@ -74,7 +74,6 @@ const WebMap: React.FC = () => {
 };
 
 // Mobile-Komponente
-// Modifizierte MobileMap-Komponente mit erweiterten Debug-Funktionen und CORS-Lösungen
 const MobileMap: React.FC = () => {
   const {WebView} = require('react-native-webview');
   const [debugMessages, setDebugMessages] = useState<string[]>([]);
@@ -88,44 +87,78 @@ const MobileMap: React.FC = () => {
       ? 'http://localhost:8010/api/v1/parkings'
       : 'http://10.0.2.2:8010/api/v1/parkings';
 
+  const single_parking_req_url = Platform.OS === 'ios'
+      ? 'http://localhost:8010/api/v1/parking/'
+      : 'http://10.0.2.2:8010/api/v1/parking/';
+
   const capacity_req_url = Platform.OS === 'ios'
       ? 'http://localhost:8010/api/v1/parking/'
       : 'http://10.0.2.2:8010/api/v1/parking/';
 
-  useEffect(() => {
-    const fetchParkingData = async () => {
-      try {
-        console.log('Fetching data from:', parking_req_url);
+  const fetchParkingData = async () => {
+    try {
+      setIsLoading(true);
+      console.log('Fetching data from:', parking_req_url);
 
-        const parking_req = await fetch(parking_req_url);
-        const parking_resp: ParkingResponse = await parking_req.json();
+      const parking_req = await fetch(parking_req_url);
+      const parking_resp: ParkingResponse = await parking_req.json();
 
-        console.log('Data fetched successfully:', parking_resp.data.length, 'items');
+      console.log('Data fetched successfully:', parking_resp.data.length, 'items');
 
-        for (let i = 0; i < parking_resp.data.length; i++) {
-          const parking = parking_resp.data[i];
-          const capacity_response = await fetch(capacity_req_url + parking.id + '/capacity');
-          const capacity_data: CapacityResponse = await capacity_response.json();
+      for (let i = 0; i < parking_resp.data.length; i++) {
+        const parking = parking_resp.data[i];
+        const capacity_response = await fetch(capacity_req_url + parking.id + '/capacity');
+        const capacity_data: CapacityResponse = await capacity_response.json();
 
-          if (capacity_data.data) {
-            console.log('Parking: ', parking.name, 'ID:', parking.id);
-            console.log('Capacity:', capacity_data.data.parking_free);
-            parking.parking_free = capacity_data.data.parking_free;
-          }
+        if (capacity_data.data) {
+          console.log('Parking: ', parking.name, 'ID:', parking.id);
+          console.log('Capacity:', capacity_data.data.parking_free);
+          parking.parking_free = capacity_data.data.parking_free;
         }
-
-        setParkingData(parking_resp.data);
-      } catch (err: any) {
-        console.error('Error fetching parking data:', err);
-        setError(err.message);
-      } finally {
-        setIsLoading(false);
       }
-    };
 
+      setParkingData(parking_resp.data);
+    } catch (err: any) {
+      console.error('Error fetching parking data:', err);
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchSingleParkingData = async (parkingId: string) => {
+    try {
+      console.log('Fetching fresh data for parking ID:', parkingId);
+      const parking_req = await fetch(single_parking_req_url + parkingId);
+      const parking_json: SingleParkingResponse = await parking_req.json();
+      const parking: ParkingData = parking_json.data;
+
+      if (!parking) {
+        console.log('Could not fetch parking when clicking with the id:', parkingId);
+        return null;
+      }
+
+      const capacity_response = await fetch(capacity_req_url + parkingId + '/capacity');
+      const capacity_data: CapacityResponse = await capacity_response.json();
+
+      if (capacity_data.data) {
+        console.log('Fresh capacity for', parking.name, ':', capacity_data.data.parking_free);
+
+        parking.parking_free = capacity_data.data.parking_free;
+        return parking;
+      }
+
+      return parking;
+    } catch (err) {
+      console.error('Error fetching single parking data:', err);
+      return null;
+    }
+  };
+
+  // init fetch
+  useEffect(() => {
     fetchParkingData().then(() => console.log("ParkingData is fetched"));
   }, []);
-
 
   const getHtmlContent = () => {
     const mapScript = `
@@ -168,8 +201,8 @@ const MobileMap: React.FC = () => {
     window.addEventListener('error', function(e) {
       console.error('Global error:', e.message);
     });
-    
-    const parkingData = ${JSON.stringify(parkingData)};
+
+    const initialParkingData = ${JSON.stringify(parkingData)};
     const isLoading = ${isLoading};
     const error = ${error ? `"${error}"` : 'null'};
 
@@ -178,19 +211,22 @@ const MobileMap: React.FC = () => {
     } else if (isLoading) {
       console.log('Loading parking data...');
     } else {
-      console.log('Processing parking data:', parkingData.length, 'items');
-      
-      parkingData.forEach(parking => {
+      console.log('Creating static markers for', initialParkingData.length, 'parking spots');
+
+      initialParkingData.forEach(parking => {
         const marker = L.marker([parking.address.latitude, parking.address.longitude]).addTo(map);
         
         marker.on('click', function() {
-          console.log('clicked');
+          console.log('Marker clicked, requesting fresh data for parking ID:', parking.id);
+
           window.ReactNativeWebView.postMessage(JSON.stringify({
-            type: 'openBottomSheet',
-            parkingData: parking
+            type: 'refreshParkingAndOpenBottomSheet',
+            parkingId: parking.id
           }));
         });
       });
+
+      console.log('All markers created. No more updates will be processed.');
     }`;
 
     return `
@@ -284,16 +320,18 @@ const MobileMap: React.FC = () => {
             onMessage={(event: any) => {
               try {
                 const data = JSON.parse(event.nativeEvent.data);
-                if (data.type === 'openBottomSheet') {
-                  setSelectedParking(data.parkingData);
-                  // tun: bug -> hier expanded der nicht, aber der Code landet hier
-                  bottomSheetRef.current?.expand();
+
+                if (data.type === 'refreshParkingAndOpenBottomSheet') {
+                  fetchSingleParkingData(data.parkingId).then(freshParkingData => {
+                    if (freshParkingData) {
+                      setSelectedParking(freshParkingData);
+                      bottomSheetRef.current?.expand();
+                    }
+                  });
                 } else {
                   if (data.type && data.message) {
-                    // Add message to debug log
                     setDebugMessages(prev => [...prev.slice(-9), data.message]);
 
-                    // Also log to RN console
                     if (data.type === 'log') {
                       console.log('WebView:', data.message);
                     } else if (data.type === 'error') {

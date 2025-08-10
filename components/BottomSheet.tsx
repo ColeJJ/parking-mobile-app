@@ -51,11 +51,13 @@ export const BottomSheetComponent = forwardRef<BottomSheetRef, BottomSheetProps>
       }, [parkingData]);
 
       const parkingStateText = useMemo((): string => {
+        if (parkingData && parkingData.parking_free === 0) {
+          return "Alle Plätze belegt";
+        }
+
         if (!parkingData || !parkingData.parking_free || !parkingData.parking_total) {
           return "Keine Daten verfügbar";
         }
-
-        console.log(parkingData);
 
         if (parkingData.state === "Closed") {
           return "Parkplatz geschlossen";
