@@ -51,6 +51,10 @@ export const BottomSheetComponent = forwardRef<BottomSheetRef, BottomSheetProps>
       }, [parkingData]);
 
       const parkingStateText = useMemo((): string => {
+        if (parkingData && parkingData.state === "Closed") {
+          return "Parkplatz geschlossen";
+        }
+
         if (parkingData && parkingData.parking_free === 0) {
           return "Alle Plätze belegt";
         }
@@ -59,11 +63,7 @@ export const BottomSheetComponent = forwardRef<BottomSheetRef, BottomSheetProps>
           return "Keine Daten verfügbar";
         }
 
-        if (parkingData.state === "Closed") {
-          return "Parkplatz geschlossen";
-        } else {
-          return `${parkingData.parking_free} von ${parkingData.parking_total} Plätzen frei`;
-        }
+        return `${parkingData.parking_free} von ${parkingData.parking_total} Plätzen frei`;
       }, [parkingData]);
 
       const parkingTypeText = useMemo((): string => {

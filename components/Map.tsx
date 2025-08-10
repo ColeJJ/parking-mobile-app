@@ -106,7 +106,7 @@ const MobileMap: React.FC = () => {
       console.log('Data fetched successfully:', parking_resp.data.length, 'items');
 
       for (let i = 0; i < parking_resp.data.length; i++) {
-        const parking = parking_resp.data[i];
+        const parking: ParkingData = parking_resp.data[i];
         const capacity_response = await fetch(capacity_req_url + parking.id + '/capacity');
         const capacity_data: CapacityResponse = await capacity_response.json();
 
