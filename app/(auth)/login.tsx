@@ -11,6 +11,8 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
+import { FontAwesome } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import {router} from 'expo-router';
 import {useAuth} from '@/contexts/AuthContext';
 
@@ -60,37 +62,60 @@ export default function LoginScreen() {
             keyboardShouldPersistTaps="handled"
         >
           <View style={styles.formContainer}>
-            <Text style={styles.title}>Anmelden</Text>
-            <Text style={styles.subtitle}>
-              Melde dich mit deinen Zugangsdaten an
-            </Text>
+            <Text style={styles.title}>Let’s park!</Text>
+
+            <View style={styles.socialRow}>
+              <TouchableOpacity style={styles.socialButton} activeOpacity={0.9}
+                                onPress={() => Alert.alert('Info', 'Google Login noch nicht implementiert')}
+              >
+                <FontAwesome name="google" size={22} color="#0F172A" />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.socialButton} activeOpacity={0.9}
+                                onPress={() => Alert.alert('Info', 'Apple Login noch nicht implementiert')}
+              >
+                <Ionicons name="logo-apple" size={24} color="#0F172A" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.dividerRow}>
+              <View style={styles.divider} />
+              <Text style={styles.dividerText}>oder</Text>
+              <View style={styles.divider} />
+            </View>
 
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Benutzername</Text>
               <TextInput
                   style={styles.input}
                   value={username}
                   onChangeText={setUsername}
-                  placeholder="Dein Benutzername"
+                  placeholder="Benutzername..."
                   autoCapitalize="none"
                   autoCorrect={false}
                   editable={!isLoading}
+                  placeholderTextColor="#94A3B8"
               />
             </View>
 
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Passwort</Text>
               <TextInput
                   style={styles.input}
                   value={password}
                   onChangeText={setPassword}
-                  placeholder="Dein Passwort"
+                  placeholder="Passwort..."
                   secureTextEntry
                   autoCapitalize="none"
                   autoCorrect={false}
                   editable={!isLoading}
+                  placeholderTextColor="#94A3B8"
               />
             </View>
+
+            <TouchableOpacity
+                style={styles.forgotPasswordButton}
+                onPress={() => Alert.alert('Info', 'Forgot Password ist noch nicht implementiert')}
+            >
+              <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+            </TouchableOpacity>
 
             <TouchableOpacity
                 style={[styles.loginButton, isLoading && styles.loginButtonDisabled]}
@@ -105,10 +130,11 @@ export default function LoginScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
-                style={styles.forgotPasswordButton}
-                onPress={() => Alert.alert('Info', 'Passwort vergessen Funktion noch nicht implementiert')}
+                style={styles.registerButton}
+                onPress={() => router.push('/views/register')}
+                disabled={isLoading}
             >
-              <Text style={styles.forgotPasswordText}>Passwort vergessen?</Text>
+              <Text style={styles.registerButtonText}>Registrieren</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -119,67 +145,81 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: '#F8FAFC',
   },
   scrollContainer: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 20,
+    padding: 24,
   },
   formContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 24,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    backgroundColor: 'transparent',
+    paddingVertical: 12,
+    gap: 16,
+    shadowColor: 'transparent',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
   },
   title: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: '#333333',
+    fontWeight: '800',
+    color: '#0F172A',
     textAlign: 'center',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#666666',
-    textAlign: 'center',
-    marginBottom: 32,
-  },
-  inputContainer: {
     marginBottom: 20,
   },
-  label: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333333',
+  socialRow: {
+    flexDirection: 'row',
+    gap: 16,
+    justifyContent: 'center',
+  },
+  socialButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#E2E8F0',
+    height: 54,
+    borderRadius: 8,
+    paddingHorizontal: 28,
+  },
+  dividerRow: {
+    marginTop: 16,
     marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  divider: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#CBD5E1',
+  },
+  dividerText: {
+    color: '#475569',
+    fontWeight: '600',
+  },
+  inputContainer: {
+    marginTop: 10,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 8,
+    borderColor: '#E2E8F0',
+    borderRadius: 10,
     padding: 16,
     fontSize: 16,
-    backgroundColor: '#FAFAFA',
-    color: '#333333',
+    backgroundColor: '#EDF2F7',
+    color: '#0F172A',
   },
   loginButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: '#0B1220',
     borderRadius: 8,
-    padding: 16,
+    paddingVertical: 16,
     alignItems: 'center',
-    marginTop: 8,
-    marginBottom: 16,
+    marginTop: 16,
   },
   loginButtonDisabled: {
-    backgroundColor: '#B0B0B0',
+    backgroundColor: '#1F2937',
   },
   loginButtonText: {
     color: '#FFFFFF',
@@ -188,10 +228,23 @@ const styles = StyleSheet.create({
   },
   forgotPasswordButton: {
     alignItems: 'center',
-    padding: 8,
+    paddingVertical: 8,
   },
   forgotPasswordText: {
-    color: '#007AFF',
-    fontSize: 16,
+    color: '#334155',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  registerButton: {
+    backgroundColor: '#4F46E5',
+    borderRadius: 8,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  registerButtonText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '600',
   },
 });

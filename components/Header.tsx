@@ -3,15 +3,15 @@ import React from 'react';
 import {Text, StyleSheet} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useThemeColor} from "@/hooks/useThemeColor";
-import Account from "@/components/Account";
+import AccountIcon from "@/components/AccountIcon";
 
 const Header: React.FC = () => {
   const backgroundColor = useThemeColor({light: '#fff', dark: '#000'}, 'background');
 
   return (
       <SafeAreaView style={[styles.safeArea, {backgroundColor}]}>
-        <Text style={styles.title}>Meine App</Text>
-        <Account/>
+        <Text style={styles.title}>Account</Text>
+        <AccountIcon/>
       </SafeAreaView>
   );
 };
