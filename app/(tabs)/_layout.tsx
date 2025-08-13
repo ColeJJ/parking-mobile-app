@@ -1,5 +1,5 @@
-import {Tabs} from 'expo-router';
-import React from 'react';
+import {Tabs, useNavigation} from 'expo-router';
+import React, {useEffect, useState} from 'react';
 import {Platform} from 'react-native';
 
 import {HapticTab} from '@/components/HapticTab';
@@ -8,25 +8,37 @@ import TabBarBackground from '@/components/ui/TabBarBackground';
 import {Colors} from '@/constants/Colors';
 import {useColorScheme} from '@/hooks/useColorScheme';
 import Header from "@/components/Header";
+import {subscribeTabBarVisibility, getTabBarVisible} from '@/contexts/TabBarController';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const navigation = useNavigation();
+  const [visible, setVisible] = useState(getTabBarVisible());
+
+  useEffect(() => {
+    const unsubscribe = subscribeTabBarVisibility((v) => {
+      setVisible(v);
+      // Apply style whenever visibility changes
+      navigation.setOptions({
+        tabBarStyle: v ? Platform.select({ios: {position: 'absolute'}, default: {}}) : {display: 'none'},
+      });
+    });
+    // Apply initial state
+    navigation.setOptions({
+      tabBarStyle: visible ? Platform.select({ios: {position: 'absolute'}, default: {}}) : {display: 'none'},
+    });
+    return unsubscribe;
+  }, [navigation, visible]);
 
   return (
-      <Tabs
-          screenOptions={{
-            tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-            header: () => <Header/>,
-            tabBarButton: HapticTab,
-            tabBarBackground: TabBarBackground,
-            tabBarStyle: Platform.select({
-              ios: {
-                // Use a transparent background on iOS to show the blur effect
-                position: 'absolute',
-              },
-              default: {},
-            }),
-          }}>
+          <Tabs
+              screenOptions={{
+                tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+                header: () => <Header/>,
+                tabBarButton: HapticTab,
+                tabBarBackground: TabBarBackground,
+                tabBarStyle: visible ? Platform.select({ios: {position: 'absolute'}, default: {}}) : {display: 'none'},
+              }}>
         <Tabs.Screen
             name="index"
             options={{
