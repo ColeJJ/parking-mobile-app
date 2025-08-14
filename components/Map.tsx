@@ -1,9 +1,11 @@
 import React, {useState, useEffect, useRef} from 'react';
-import {Platform, StyleSheet, Dimensions, Alert} from 'react-native';
+import {Platform, StyleSheet, Dimensions, Alert, View, TextInput, Text, TouchableOpacity, FlatList} from 'react-native';
+import {Ionicons} from '@expo/vector-icons';
 import {useNavigation} from '@react-navigation/native';
 import {setTabBarVisible} from '@/contexts/TabBarController';
 import {GestureHandlerRootView} from "react-native-gesture-handler";
 import {BottomSheetComponent, BottomSheetRef} from "@/components/BottomSheet";
+import AccountIcon from "@/components/AccountIcon";
 import * as Location from 'expo-location';
 
 // Routing Service
@@ -130,10 +132,13 @@ const MobileMap: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedParking, setSelectedParking] = useState<ParkingData | null>(null);
-  const [routeInfo, setRouteInfo] = useState<{distance: number; duration: number} | null>(null);
+  const [routeInfo, setRouteInfo] = useState<{ distance: number; duration: number } | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number, lng: number } | null>(null);
   const [isRoutingActive, setIsRoutingActive] = useState(false);
   const [locationPermissionGranted, setLocationPermissionGranted] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
   const bottomSheetRef = useRef<BottomSheetRef>(null);
   const navigation = useNavigation();
 
@@ -267,7 +272,7 @@ const MobileMap: React.FC = () => {
       });
 
       webViewRef.current?.postMessage(message);
-      setRouteInfo({ distance: routeInfo.distance, duration: routeInfo.duration });
+      setRouteInfo({distance: routeInfo.distance, duration: routeInfo.duration});
     } else {
       Alert.alert('Routing-Fehler', 'Route konnte nicht berechnet werden');
     }
@@ -355,6 +360,38 @@ const MobileMap: React.FC = () => {
   useEffect(() => {
     fetchParkingData().then(() => console.log("ParkingData is fetched"));
   }, []);
+
+  const filteredSuggestions = React.useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [] as any[];
+    try {
+      return parkingData.filter((p: any) => p?.name?.toLowerCase().includes(q)).slice(0, 6);
+    } catch {
+      return [] as any[];
+    }
+  }, [searchQuery, parkingData]);
+
+  const navigateToParking = async (parking: any) => {
+    try {
+      const p = await fetchSingleParkingData(parking.id);
+      if (!p) return;
+      setSelectedParking(p);
+      bottomSheetRef.current?.expand();
+      toggleTabBar(false);
+      setTabBarVisible(false);
+      const focusMsg = JSON.stringify({
+        type: 'focusMarker',
+        lat: p.address.latitude,
+        lng: p.address.longitude,
+        zoom: 17,
+      });
+      webViewRef.current?.postMessage(focusMsg);
+      setShowSuggestions(false);
+      setSearchQuery(p.name || '');
+    } catch (e) {
+      console.error('navigateToParking error', e);
+    }
+  };
 
   const getHtmlContent = () => {
     const mapScript = `
@@ -445,7 +482,7 @@ const MobileMap: React.FC = () => {
           map.once('moveend', function() {
             try {
               const point = map.latLngToContainerPoint(centerLatLng);
-              const deltaY = Math.round(point.y * 0.40); // oberes Drittel
+              const deltaY = Math.round(point.y * 0.25); // oberes Drittel
               if (Math.abs(deltaY) > 2) {
                 map.panBy([0, deltaY], {animate: true});
               }
@@ -635,6 +672,61 @@ const MobileMap: React.FC = () => {
 
   return (
       <GestureHandlerRootView style={styles.container}>
+        {/* Search Bar */}
+        <View style={styles.searchContainer}>
+          <View style={styles.searchBar}>
+            <Ionicons name="search" size={18} color="#64748B" style={{marginLeft: 16}}/>
+            <TextInput
+                style={styles.searchInput}
+                value={searchQuery}
+                onChangeText={(t) => {
+                  setSearchQuery(t);
+                  setShowSuggestions(true);
+                }}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                placeholder="Nach Parkplatz suchen..."
+                placeholderTextColor="#94A3B8"
+                returnKeyType="search"
+                onSubmitEditing={() => {
+                  if (filteredSuggestions.length > 0) navigateToParking(filteredSuggestions[0]);
+                }}
+            />
+            {isFocused ? (
+              <TouchableOpacity 
+                style={styles.cancelButton}
+                onPress={() => {
+                  setSearchQuery('');
+                  setShowSuggestions(false);
+                }}
+              >
+                <Ionicons name="close" size={20} color="#64748B" />
+              </TouchableOpacity>
+            ) : (
+              <>
+                <View style={styles.separator} />
+                <Ionicons name="mic-outline" size={24} color="#111827" style={{marginRight: 13}}/>
+                <AccountIcon style={{marginRight: 16, paddingLeft: -12}}/>
+              </>
+            )}
+          </View>
+          {showSuggestions && filteredSuggestions.length > 0 && (
+              <View style={styles.suggestions}>
+                <FlatList
+                    data={filteredSuggestions}
+                    keyExtractor={(item: any) => String(item.id)}
+                    keyboardShouldPersistTaps="handled"
+                    renderItem={({item}) => (
+                        <TouchableOpacity style={styles.suggestionItem} onPress={() => navigateToParking(item)}>
+                          <Ionicons name="location-outline" size={16} color="#334155" style={{marginRight: 8}}/>
+                          <Text style={styles.suggestionText}>{item.name}</Text>
+                        </TouchableOpacity>
+                    )}
+                />
+              </View>
+          )}
+        </View>
+
         <WebView
             ref={webViewRef}
             source={{html: getHtmlContent()}}
@@ -645,6 +737,10 @@ const MobileMap: React.FC = () => {
             mixedContentMode="always"
             allowingReadAccessToURL="*"
             startInLoadingState={true}
+            onTouchStart={() => {
+              setShowSuggestions(false);
+              setIsFocused(false);
+            }}
             onError={(syntheticEvent: any) => {
               const {nativeEvent} = syntheticEvent;
               console.warn('WebView error: ', nativeEvent);
@@ -660,7 +756,7 @@ const MobileMap: React.FC = () => {
 
                 if (data.type === 'log' || data.type === 'error' || data.type === 'warn') {
                   setDebugMessages(prev => [...prev.slice(-20), `${data.type.toUpperCase()}: ${data.message}`]);
-                 } else if (data.type === 'markerClick') {
+                } else if (data.type === 'markerClick') {
                   console.log('Marker clicked for parking ID:', data.parkingId);
 
                   fetchSingleParkingData(data.parkingId).then(parking => {
@@ -692,11 +788,14 @@ const MobileMap: React.FC = () => {
             onClearRoute={clearRoute}
             isRoutingActive={isRoutingActive}
             userLocation={userLocation}
-            onCancel={() => { 
-              toggleTabBar(true); 
-              setTabBarVisible(true); 
+            onCancel={() => {
+              toggleTabBar(true);
+              setTabBarVisible(true);
             }}
-            onSheetChange={(isOpen: boolean) => { toggleTabBar(!isOpen); setTabBarVisible(!isOpen); }}
+            onSheetChange={(isOpen: boolean) => {
+              toggleTabBar(!isOpen);
+              setTabBarVisible(!isOpen);
+            }}
             routeInfo={routeInfo}
             onCancelRouting={() => {
               setRouteInfo(null);
@@ -727,6 +826,60 @@ const styles = StyleSheet.create({
     width: Dimensions.get('window').width,
     height: Dimensions.get('window').height,
   },
+  searchContainer: {
+    position: 'absolute',
+    top: 80,
+    left: 16,
+    right: 16,
+    zIndex: 2000,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    height: 50,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 1},
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  searchInput: {
+    flex: 1,
+    height: '100%',
+    paddingHorizontal: 10,
+    color: '#0F172A',
+    fontSize: 16,
+  },
+  separator: {
+    width: 1,
+    height: 24,
+    backgroundColor: '#E2E8F0',
+    marginHorizontal: 12,
+  },
+  suggestions: {
+    marginTop: 8,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 1},
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    elevation: 2,
+    maxHeight: 220,
+    overflow: 'hidden'
+  },
+  suggestionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  suggestionText: {
+    color: '#111827',
+    fontSize: 14,
+  },
   debugOverlay: {
     position: 'absolute',
     bottom: 10,
@@ -740,7 +893,11 @@ const styles = StyleSheet.create({
   debugText: {
     color: '#fff',
     fontSize: 10,
-  }
+  },
+  cancelButton: {
+    padding: 5,
+    marginRight: 16,
+  },
 });
 
 // Universelle Komponente

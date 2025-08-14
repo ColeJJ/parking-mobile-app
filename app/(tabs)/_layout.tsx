@@ -43,6 +43,7 @@ export default function TabLayout() {
             name="index"
             options={{
               title: 'Parkplätze',
+              headerShown: false,
               tabBarIcon: ({color}) => <IconSymbol size={28} name="car.fill" color={color}/>,
             }}
         />
