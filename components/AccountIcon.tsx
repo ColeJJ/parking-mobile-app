@@ -1,24 +1,20 @@
-import {StyleSheet, TouchableOpacity, View, Image} from "react-native";
+import {StyleSheet, TouchableOpacity, View, Image, ViewStyle} from "react-native";
 import React from "react";
 import {useRouter} from "expo-router";
 
-const AccountIcon: React.FC = () => {
-  const router = useRouter();
+interface AccountIconProps {
+  style?: ViewStyle;
+}
 
+const AccountIcon: React.FC<AccountIconProps> = ({ style }) => {
+  const router = useRouter();
   const handleAccountPress = () => {
     router.push("/views/account");
   };
-
   return (
       <View>
-        <TouchableOpacity
-            onPress={handleAccountPress}
-            style={styles.avatarContainer}
-        >
-          <Image
-            source={{uri: 'https://i.pravatar.cc/150?img=68'}}
-            style={styles.avatar}
-          />
+        <TouchableOpacity onPress={handleAccountPress} style={[styles.avatarContainer, style]}>
+          <Image source={{uri: 'https://i.pravatar.cc/150?img=68'}} style={styles.avatar}/>
         </TouchableOpacity>
       </View>
   );

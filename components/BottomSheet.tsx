@@ -23,7 +23,7 @@ export interface BottomSheetRef {
 export const BottomSheetComponent = forwardRef<BottomSheetRef, BottomSheetProps>(
     ({parkingData, onStartRouting, onClearRoute, isRoutingActive = false, userLocation, onCancel, onSheetChange, routeInfo, onCancelRouting}, ref) => {
       const bottomSheetRef = useRef<BottomSheet>(null);
-      const snapPoints = useMemo(() => ['45%', '55%', '75%', '90%'], []);
+      const snapPoints = useMemo(() => ['35%', '45%', '75%', '90%'], []);
 
       useImperativeHandle(ref, () => ({
         expand: () => {
