@@ -74,7 +74,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({children}) => {
   const login = async (username: string, password: string): Promise<boolean> => {
     try {
       // Hier deine Backend-URL eintragen
-      const request = await fetch('http://localhost:8020/api/v1/login', {
+      const request = await fetch('http://localhost:8080/api/v1/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -110,7 +110,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({children}) => {
     try {
       // Optional: Backend über Logout informieren
       if (token) {
-        await fetch('http://localhost:8020/api/v1/logout', {
+        await fetch('http://localhost:8080/api/v1/logout', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -138,7 +138,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({children}) => {
     try {
       if (!refreshToken) return false;
 
-      const request = await fetch('http://localhost:8020/api/v1/refresh', {
+      const request = await fetch('http://localhost:8080/api/v1/refresh', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

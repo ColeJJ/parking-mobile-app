@@ -14,7 +14,7 @@ const REFRESH_TOKEN_KEY = 'refresh_token';
 const SUB_KEY = 'sub';
 
 // Basis-URL für dein Backend
-const BASE_URL = 'http://localhost:8020';
+const BASE_URL = 'http://localhost:8080';
 
 export const apiClient = async (url: string, options: RequestInit = {}): Promise<Response> => {
   const access_token = await AsyncStorage.getItem(ACCESS_TOKEN_KEY);

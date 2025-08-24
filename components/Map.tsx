@@ -159,16 +159,16 @@ const MobileMap: React.FC = () => {
   };
 
   const parking_req_url = Platform.OS === 'ios'
-      ? 'http://localhost:8010/api/v1/parkings'
-      : 'http://10.0.2.2:8010/api/v1/parkings';
+      ? 'http://localhost:8080/api/v1/parkings'
+      : 'http://10.0.2.2:8080/api/v1/parkings';
 
   const single_parking_req_url = Platform.OS === 'ios'
-      ? 'http://localhost:8010/api/v1/parking/'
-      : 'http://10.0.2.2:8010/api/v1/parking/';
+      ? 'http://localhost:8080/api/v1/parking/'
+      : 'http://10.0.2.2:8080/api/v1/parking/';
 
   const capacity_req_url = Platform.OS === 'ios'
-      ? 'http://localhost:8010/api/v1/parking/'
-      : 'http://10.0.2.2:8010/api/v1/parking/';
+      ? 'http://localhost:8080/api/v1/parking/'
+      : 'http://10.0.2.2:8080/api/v1/parking/';
 
   // Expo Location GPS-Position-Funktion
   const getCurrentLocation = async (): Promise<void> => {
