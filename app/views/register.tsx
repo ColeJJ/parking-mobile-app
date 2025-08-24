@@ -95,7 +95,7 @@ export default function RegisterScreen() {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://localhost:8000/api/v1/user', {
+      const response = await fetch('http://localhost:8080/api/v1/user', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
