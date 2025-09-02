@@ -1,16 +1,29 @@
 import React, {useState, useEffect} from "react";
-import {StyleSheet, Text, TouchableOpacity, View, Image, Switch, ScrollView, SafeAreaView} from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  Image,
+  Switch,
+  ScrollView,
+  SafeAreaView,
+  Platform
+} from "react-native";
 import {Ionicons, MaterialCommunityIcons} from "@expo/vector-icons";
 import {useAuth} from "@/contexts/AuthContext";
 import {useRouter, useNavigation} from "expo-router";
 import {useColorScheme} from "react-native";
 
 export default function AccountScreen() {
-  const {logout} = useAuth();
+  const {logout, token, sub} = useAuth();
   const router = useRouter();
   const navigation = useNavigation();
   const systemScheme = useColorScheme();
   const [darkMode, setDarkMode] = useState(systemScheme === 'dark');
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     navigation.setOptions({
@@ -29,6 +42,43 @@ export default function AccountScreen() {
     });
   }, [navigation, router]);
 
+  // init fetch
+  useEffect(() => {
+    getUser();
+  }, []);
+
+  const user_req_url = Platform.OS === 'ios'
+      ? 'http://localhost:8080/api/v1/getAuthInfo'
+      : 'http://10.0.2.2:8080/api/v1/getAuthInfo';
+
+  const getUser = async () => {
+    try {
+      if (!sub || !token) return;
+      setLoading(true);
+      setError(null);
+
+      const res = await fetch(user_req_url + '?username=' + encodeURIComponent(sub), {
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        }
+      });
+
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Fehler beim Laden des Benutzers (${res.status}): ${text}`);
+      }
+
+      const user_resp: UserResponse = await res.json();
+      setUser(user_resp.data);
+    } catch (e: any) {
+      setError(e?.message || 'Unbekannter Fehler');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
   const handleLogout = async () => {
     await logout();
     router.replace("/(auth)/login");
@@ -42,8 +92,15 @@ export default function AccountScreen() {
             source={{uri: 'https://i.pravatar.cc/150?img=68'}}
             style={styles.avatar}
           />
-          <Text style={styles.profileName}>Anwar</Text>
-          <Text style={styles.profileEmail}>anwar@gmail.com</Text>
+          <Text style={styles.profileName}>
+            {loading ? 'Laden...' : (user?.name || sub || 'Unbekannt')}
+          </Text>
+          <Text style={styles.profileEmail}>
+            {loading ? '' : (user?.email || '')}
+          </Text>
+          {!!error && (
+            <Text style={{ color: '#EF4444' }}>{error}</Text>
+          )}
         </View>
 
         <View style={styles.card}>
