@@ -693,7 +693,7 @@ const MobileMap: React.FC = () => {
                 }}
             />
             {isFocused ? (
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={styles.cancelButton}
                 onPress={() => {
                   setSearchQuery('');

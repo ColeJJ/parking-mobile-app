@@ -2,8 +2,8 @@ import {Tabs, useNavigation} from 'expo-router';
 import React, {useEffect, useState} from 'react';
 import {Platform} from 'react-native';
 
-import {HapticTab} from '@/components/HapticTab';
-import {IconSymbol} from '@/components/ui/IconSymbol';
+import { HapticTab } from '@/components/HapticTab';
+import { IconSymbol } from '@/components/ui/IconSymbol';
 import TabBarBackground from '@/components/ui/TabBarBackground';
 import {Colors} from '@/constants/Colors';
 import {useColorScheme} from '@/hooks/useColorScheme';
@@ -47,11 +47,14 @@ export default function TabLayout() {
               tabBarIcon: ({color}) => <IconSymbol size={28} name="car.fill" color={color}/>,
             }}
         />
+        {/* (Chatbot) */}
         <Tabs.Screen
-            name="explore"
+            name="chat"
             options={{
-              title: 'Explore',
-              tabBarIcon: ({color}) => <IconSymbol size={28} name="paperplane.fill" color={color}/>,
+              title: 'Chatbot',
+              tabBarIcon: ({color}) => (
+                  <IconSymbol size={24} name="bubble.left.and.bubble.right.fill" color={color}/>
+              ),
             }}
         />
       </Tabs>
